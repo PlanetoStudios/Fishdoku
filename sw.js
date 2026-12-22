@@ -1,4 +1,4 @@
-const CACHE = 'fishdoku-v2';
+const CACHE = 'fishdoku-v3';
 const ARQUIVOS = ['./', 'index.html', 'manifest.json', 'grandstander-600.woff2', 'grandstander-800.woff2', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('fishdoku-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
