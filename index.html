@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fishdoku</title>
+<meta name="claude:search" content="Fishdoku, jogo de lógica para celular: um sudoku de peixes. Cada cor do tabuleiro esconde um peixe e dois peixes nunca ficam na mesma linha ou coluna. Tem níveis infinitos, 3 vidas, moedas, sequência diária de fogo com congelamentos e um baiacu mascote que ensina a jogar. Parecido com Queens e Star Battle.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#19A7B8">
+<meta name="description" content="Sudoku de peixes: ache o peixe escondido em cada cor.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fishdoku">
+<style>
+@font-face{font-family:Grandstander;font-weight:600;src:url(grandstander-600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Grandstander;font-weight:800;src:url(grandstander-800.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--ink:#0B3440;--creme:#FFF6E0;--coral:#F4606C;--coral2:#B93347;--sol:#FFC928;--fundo:#0C4F5F;--mar:#19A7B8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--mar);color:var(--ink);font:600 17px/1.35 Grandstander,"Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+h1,h2,p{margin:0}h2{font-size:28px;line-height:1.1;font-weight:800;text-wrap:balance}
+svg{display:block;width:100%;height:100%}
+[hidden]{display:none!important}
+#mar{position:fixed;inset:0;background:linear-gradient(#7FE0DC,#2BB9C4 38%,#0E7F95 78%,#0A6479)}
+#mar svg{position:absolute;inset:auto 0 0 0;height:46%}
+.nadando{position:absolute;width:54px;height:54px;opacity:.75;animation:nada 26s linear infinite}
+@keyframes nada{from{transform:translateX(110vw)}to{transform:translateX(-80px)}}
+.tela{position:fixed;inset:0;max-width:520px;margin:auto;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+.topo{display:flex;gap:8px;align-items:center}
+.pill{display:flex;align-items:center;gap:6px;min-height:46px;padding:4px 14px 4px 8px;background:var(--creme);border:3px solid var(--ink);border-radius:16px;font-weight:800;font-size:19px;line-height:1}
+.pill svg{width:28px;height:30px}
+.quad{width:46px;height:46px;flex:none;background:var(--creme);border:3px solid var(--ink);border-radius:16px;display:grid;place-items:center}
+.quad svg{width:24px;height:24px}
+.btn{display:block;width:100%;min-height:58px;padding:10px 18px;border:3px solid var(--ink);border-radius:20px;background:var(--coral);color:#fff;font-weight:800;font-size:22px;line-height:1.15;box-shadow:0 6px 0 var(--coral2),0 9px 0 var(--ink);text-shadow:0 2px 0 var(--coral2)}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--coral2),0 4px 0 var(--ink)}
+.btn.b2{background:var(--creme);color:var(--ink);text-shadow:none;box-shadow:0 6px 0 #D8C69A,0 9px 0 var(--ink);font-size:18px}
+.btn.b2:active{box-shadow:0 1px 0 #D8C69A,0 4px 0 var(--ink)}
+.btn:disabled{opacity:.55}
+.bolota .nada-e{transform-origin:45px 110px;animation:aba .7s ease-in-out infinite alternate}
+.bolota .nada-d{transform-origin:155px 110px;animation:aba .7s ease-in-out infinite alternate-reverse}
+@keyframes aba{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+.bolota.fala .boca{transform-origin:100px 118px;animation:fala .28s ease-in-out 7 alternate}
+@keyframes fala{to{transform:scale(1.15,.35)}}
+.bolota.festa{animation:infla .7s cubic-bezier(.3,1.9,.5,1),pula 1s .7s ease-in-out infinite alternate}
+@keyframes infla{from{transform:scale(.45)}}
+@keyframes pula{to{transform:translateY(-8px) rotate(3deg)}}
+.fogo .f1,.fogo .f2,.fogo .f3{transform-origin:50px 116px}
+.fogo.aceso .f1,.fogo.perfeito .f1{animation:chama .6s ease-in-out infinite alternate}
+.fogo.aceso .f2,.fogo.perfeito .f2{animation:chama .43s ease-in-out infinite alternate-reverse}
+@keyframes chama{from{transform:scale(1,.97) skewX(-2deg)}to{transform:scale(.97,1.04) skewX(2deg)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.nadando{left:20%}}
+</style>
+</head>
+<body>
+<div id="mar" aria-hidden="true">
+<svg viewBox="0 0 400 350" preserveAspectRatio="xMidYMax slice"><path d="M0 150Q70 90 150 140T300 120T400 150V260H0Z" fill="#0A7088"/><g fill="#0D8A92"><path d="M40 210q-14-50 2-92q10 44 10 92ZM62 214q0-40 22-66q-2 38-8 66Z"/><path d="M352 212q-20-52-4-100q12 50 16 100ZM334 214q-8-36-24-52q0 32 10 52Z"/></g><path d="M0 200Q100 168 210 196T400 186V260H0Z" fill="#F0D79C"/><path d="M0 222Q120 196 240 220T400 212V350H0Z" fill="#E5C27A"/><g fill="#F4606C" stroke="#0B3440" stroke-width="3" stroke-linejoin="round"><path d="M20 226V190q0-9 8-9t8 9v14h6v-22q0-8 8-8t8 8v28q0 8-9 8h-6v8Z"/></g><g fill="#B48CFF" stroke="#0B3440" stroke-width="3"><path d="M346 226q-20-34 6-46q10-14 24 0q26 10 8 46Z"/></g><path d="M356 194q5 14 2 26M368 190q0 14-1 30" stroke="#7443D6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+</div>
+
+<style>
+#inicio .centro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+#inicio h1{font-weight:800;font-size:clamp(54px,17.5vw,88px);line-height:.95;color:var(--creme);letter-spacing:-.02em;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 var(--ink))}
+#inicio .mascote{width:min(74vw,40vh,320px);aspect-ratio:1;margin-top:4px;animation:boia 3s ease-in-out infinite alternate}
+@keyframes boia{to{transform:translateY(-12px)}}
+#inicio .info{align-self:center;background:var(--fundo);color:#fff;font-size:17px;margin-bottom:14px;text-align:center;padding:7px 16px;border-radius:14px}
+#inicio .espaco{flex:1}
+@media(max-width:400px){#inicio .topo{gap:5px}#inicio .pill{padding:4px 9px 4px 5px;font-size:17px;gap:3px}#inicio .quad{width:44px}}
+</style>
+<main class="tela" id="inicio">
+  <div class="topo"><button class="pill" id="pSeq"></button><button class="pill" id="pMoeda"></button><span class="espaco"></span><button class="quad" id="bMusica"></button><button class="quad" id="bSom"></button><button class="quad" id="bAjuda" aria-label="Como jogar" style="font-weight:800;font-size:24px">?</button></div>
+  <div class="centro"><h1>Fishdoku</h1><div class="mascote" id="masc"></div></div>
+  <p class="info" id="infoNivel"></p>
+  <button class="btn" id="bJogar"></button>
+</main>
+
+<style>
+#jogo .topo h2{flex:1;text-align:center;font-size:24px;color:#fff}
+#vidas{display:flex;gap:3px}#vidas i{width:30px;height:30px;transition:.3s}#vidas i.foi{filter:grayscale(1) brightness(.75);opacity:.45;transform:scale(.8)}
+#chips{display:flex;justify-content:center;gap:4px;margin:12px 0 10px}
+#chips i{flex:0 1 46px;aspect-ratio:1;border-radius:12px;background:#0C4F5F66;padding:2px;transition:.3s}
+#chips i svg{filter:brightness(0) opacity(.45)}#chips i.ok{background:var(--creme)}#chips i.ok svg{filter:none}
+#area{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
+#tab{width:min(100cqw,100cqh);aspect-ratio:1;background:var(--fundo);border:4px solid var(--ink);border-radius:20px;padding:5px;display:grid;touch-action:none;position:relative}
+.casa{position:relative;display:block;width:100%;height:100%;cursor:pointer}
+.casa .cor{position:absolute;inset:0;background:var(--c);transition:background .25s}
+.casa .cor::after{content:"";position:absolute;inset:0;border:solid #0B344033;border-width:0;border-right-width:var(--lr,0);border-bottom-width:var(--lb,0)}
+.casa.agua::after{content:"";position:absolute;inset:43%;border-radius:9px;background:#ffffff26}
+.casa .x{position:absolute;inset:12%;color:#0B3440;opacity:.5}
+.casa .x.auto{opacity:.26;inset:20%}.casa .x.erro{color:#fff;opacity:1;background:#C22F45;border-radius:30%}
+.casa .peixe{position:absolute;inset:2%;animation:surge .5s cubic-bezier(.3,1.8,.5,1)}
+.casa.achou .cor{background:color-mix(in srgb,var(--c) 38%,#fff)}
+.casa.mira .cor{filter:brightness(1.14)}.casa.mira::before{content:"";position:absolute;inset:0;background:#fff;opacity:.28;z-index:2}
+.casa.alvo::before{opacity:.75}
+.casa.dica{z-index:3}.casa.dica .cor{border-radius:28%!important;inset:2px!important;box-shadow:0 0 0 5px #fff,0 0 0 9px var(--ink);animation:pulsa .6s ease-in-out infinite alternate}
+@keyframes pulsa{to{transform:scale(1.12)}}
+@keyframes surge{from{transform:scale(0) rotate(-40deg)}}
+#tab.treme{animation:treme .35s}@keyframes treme{25%{transform:translateX(-9px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+#tab.apaga .cor{opacity:.35}#tab.apaga .foco .cor{opacity:1}
+#ferr{display:flex;gap:10px;margin-top:14px;padding-bottom:6px}
+.modo{flex:1;display:flex;background:var(--fundo);border:3px solid var(--ink);border-radius:20px;padding:4px}
+.modo button{flex:1;min-height:50px;border-radius:14px;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;font-size:18px}
+.modo button svg{width:32px;height:32px}.modo button[aria-pressed=true]{background:var(--creme);color:var(--ink);font-weight:800}
+#bDica{flex:none;width:86px;border:3px solid var(--ink);border-radius:20px;background:var(--creme);font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#bDica>svg{width:27px;height:27px;margin-bottom:3px}#bDica span{display:flex;gap:4px;align-items:center;font-size:17px}#bDica span svg{width:18px;height:18px}
+#fala{display:flex;align-items:flex-end;gap:2px;margin-top:10px}
+#fala .quem{width:104px;height:104px;flex:none;margin-left:-10px}
+.balao{flex:1;background:var(--creme);border:3px solid var(--ink);border-radius:20px 20px 20px 4px;padding:12px 14px;min-height:104px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.balao button{align-self:flex-end;min-height:44px;padding:4px 20px;background:var(--coral);color:#fff;border:3px solid var(--ink);border-radius:14px;font-weight:800}
+#aviso{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top));transform:translate(-50%,-20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;text-align:center;width:max-content;max-width:88vw}
+#aviso.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<main class="tela" id="jogo" hidden>
+  <div class="topo"><button class="quad" id="bVoltar" aria-label="Voltar"></button><h2 id="tNivel"></h2><div id="vidas" role="img"></div></div>
+  <div id="chips"></div>
+  <div id="area"><div id="tab"></div></div>
+  <div id="ferr"><div class="modo"><button id="mPesca" aria-pressed="true"></button><button id="mMarca" aria-pressed="false"></button></div><button id="bDica"></button></div>
+  <div id="fala" hidden><div class="quem"></div><div class="balao"><p></p><button>Continuar</button></div></div>
+</main>
+
+<style>
+#seq{background:#FFE9BD;overflow:auto;z-index:5;max-width:none;padding-inline:max(16px,calc(50vw - 240px))}
+#seq>*{flex:none}
+#seq .cabeca{text-align:center;margin:6px 0 16px}#seq .cabeca .fg{width:112px;height:134px;margin:auto}
+#seq .num{font-size:70px;font-weight:800;line-height:.95;margin-top:4px}
+.passos4{display:flex;gap:6px;margin:12px auto 8px;max-width:280px}.passos4 i{flex:1;height:14px;border:3px solid var(--ink);border-radius:9px;background:#fff}.passos4 i.on{background:var(--sol)}
+.mes{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:12px}
+.mes h3{margin:0 0 8px;text-align:center;font-size:18px}
+.dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:15px}
+.dias b{font-size:14px}.dias span{height:38px;display:grid;place-items:center;border-radius:12px;position:relative}
+.dias .f{background:#FFB347}.dias .g{background:#A9E4FC}.dias .hj{box-shadow:inset 0 0 0 3px var(--ink)}
+.loja{display:grid;grid-template-columns:62px 1fr;gap:4px 12px;align-items:center;margin-top:16px}.loja .btn{grid-column:1/-1;margin-top:8px}
+</style>
+<main class="tela" id="seq" hidden></main>
+
+<style>
+.capa{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#073645b8;padding:18px;overflow:auto}
+.cx{width:min(100%,390px);background:var(--creme);border:4px solid var(--ink);border-radius:28px;padding:0 20px 26px;text-align:center;animation:sobe .35s cubic-bezier(.3,1.5,.5,1);margin-top:70px}
+.cx .cara{width:170px;height:170px;margin:-84px auto 2px}.cx p{margin:8px 0 16px}.cx .btn+.btn{margin-top:18px}
+.cx .ganho{display:flex;justify-content:center;align-items:center;gap:8px;font-size:32px;font-weight:800;margin:12px 0 18px}.ganho svg{width:42px;height:42px}
+@keyframes sobe{from{transform:translateY(60px);opacity:0}}
+#festa{position:fixed;inset:0;z-index:30;background:#FF8B3D;display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top)) max(18px,calc(50vw - 220px)) calc(20px + env(safe-area-inset-bottom));text-align:center;overflow:auto}
+#festa>:not(.bolha){position:relative;z-index:1}
+#festa.ouro{background:#FFC928}
+#festa .meio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+#festa .dupla{position:relative;width:min(300px,76vw,38vh);aspect-ratio:1}
+#festa .dupla .fg{position:absolute;inset:-4% 12% 14%;animation:acende .8s cubic-bezier(.3,1.7,.5,1)}
+#festa .dupla .bl{position:absolute;inset:44% 0 -8% 0;display:grid;place-items:center}#festa .dupla .bl svg{width:62%;height:auto}
+@keyframes acende{from{transform:scale(0);transform-origin:50% 100%}}
+#festa .num{font-size:82px;font-weight:800;line-height:.9;margin-top:34px}#festa h2{margin-bottom:10px}
+#festa p{font-size:18px;min-height:74px;max-width:34ch}
+.semana{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:100%;background:var(--creme);border:3px solid var(--ink);border-radius:20px;padding:10px 8px;margin:14px 0 20px;font-size:15px}
+.semana div{height:36px;margin-top:4px;padding:2px}.semana div.v::after{content:"";display:block;width:14px;height:14px;margin:9px auto;border-radius:9px;background:#D8C69A}
+.bolha{position:absolute;bottom:-40px;border:3px solid #fff;border-radius:50%;opacity:.7;animation:bolha 4s ease-in infinite;pointer-events:none}
+@keyframes bolha{to{transform:translateY(-110vh);opacity:.2}}
+</style>
+<div id="modal"></div>
+<div id="festa" hidden></div>
+<div id="aviso" role="status"></div>
+<script>
+/* ===== Motor do Fishdoku: gera tabuleiros que sempre dá pra resolver só com lógica ===== */
+const FAIXAS = [ // a partir do nível, tamanho do tabuleiro, número de cores/peixes
+  [1, 6, 4], [4, 7, 5], [9, 8, 6], [15, 9, 7], [22, 10, 8], [30, 11, 9], [40, 12, 9]
+];
+function faixaDoNivel(n) { let f = FAIXAS[0]; for (const x of FAIXAS) if (n >= x[0]) f = x; return { tam: f[1], cores: f[2], idx: FAIXAS.indexOf(f) }; }
+const rnd = n => Math.floor(Math.random() * n);
+function embaralha(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* Resolve como uma pessoa. forca: 1 = só "sobrou uma casa"; 2 = cor presa numa linha/coluna e casas que matam outra cor; 3 = pares e trios de cores.
+   Se resolve, a solução é única (cada passo é uma dedução obrigatória). */
+function resolve(casas, S, forca) {
+  const K = casas.length, cand = casas.map(c => c.slice()), feito = new Array(K).fill(false);
+  let faltam = K, passos = 0;
+  while (faltam) {
+    let mudou = false;
+    for (let k = 0; k < K; k++) {
+      if (!cand[k].length) return 0;
+      if (feito[k] || cand[k].length !== 1) continue;
+      const p = cand[k][0], r = (p / S) | 0, c = p % S;
+      feito[k] = true; faltam--; mudou = true;
+      for (let j = 0; j < K; j++) if (j !== k) cand[j] = cand[j].filter(q => ((q / S) | 0) !== r && q % S !== c);
+    }
+    if (mudou) continue;
+    if (forca < 2) return 0;
+    passos++;
+    const lin = [], col = [], viv = [];
+    for (let k = 0; k < K; k++) {
+      let l = 0, m = 0; for (const q of cand[k]) { l |= 1 << ((q / S) | 0); m |= 1 << (q % S); }
+      lin[k] = l; col[k] = m; if (!feito[k]) viv.push(k);
+    }
+    const bits = x => { let n = 0; while (x) { x &= x - 1; n++; } return n; };
+    const tira = (grupo, mask, ehLin) => { for (const j of viv) if (!grupo.includes(j)) {
+      const a = cand[j].length; cand[j] = cand[j].filter(q => !(mask >> (ehLin ? (q / S) | 0 : q % S) & 1)); if (cand[j].length < a) mudou = true; } };
+    const max = forca >= 3 ? 3 : 1;
+    const combina = (ini, g, l, m) => {
+      if (g.length) { if (bits(l) === g.length) tira(g, l, true); if (bits(m) === g.length) tira(g, m, false); if (mudou) return; }
+      if (g.length < max) for (let i = ini; i < viv.length && !mudou; i++) combina(i + 1, g.concat(viv[i]), l | lin[viv[i]], m | col[viv[i]]);
+    };
+    combina(0, [], 0, 0);
+    if (mudou) continue;
+    for (const k of viv) { // casa que deixaria outra cor sem lugar nenhum
+      const fica = cand[k].filter(p => { const r = (p / S) | 0, c = p % S; return viv.every(j => j === k || cand[j].some(q => ((q / S) | 0) !== r && q % S !== c)); });
+      if (fica.length < cand[k].length) { cand[k] = fica; mudou = true; break; }
+    }
+    if (!mudou) return 0;
+  }
+  return 1 + passos;
+}
+
+function tenta(S, K, forca) {
+  const ls = embaralha([...Array(S).keys()]).slice(0, K), cs = embaralha([...Array(S).keys()]).slice(0, K);
+  const sol = ls.map((r, i) => r * S + cs[i]);
+  const dono = new Array(S * S).fill(-1), casas = sol.map(p => [p]);
+  sol.forEach((p, k) => dono[p] = k);
+  const viz = p => { const r = (p / S) | 0, c = p % S, v = []; if (r) v.push(p - S); if (r < S - 1) v.push(p + S); if (c) v.push(p - 1); if (c < S - 1) v.push(p + 1); return v; };
+  const ruim = new Set(); let vazio = 0;
+  while (vazio < 1) {
+    const ops = [];
+    for (let k = 0; k < K; k++) for (const p of casas[k]) for (const q of viz(p)) if (dono[q] < 0 && !ruim.has(q * 16 + k)) ops.push([q, k]);
+    if (!ops.length) break;
+    // prefere crescer as cores menores, pra não sobrar cor de uma casa só
+    ops.sort((a, b) => casas[a[1]].length - casas[b[1]].length + (Math.random() - .5) * 3);
+    const [q, k] = ops[0];
+    casas[k].push(q);
+    if (resolve(casas, S, forca)) dono[q] = k; else { casas[k].pop(); ruim.add(q * 16 + k); }
+  }
+  return { S, K, sol, dono, sozinhas: casas.filter(c => c.length === 1).length, cobre: casas.reduce((a, c) => a + c.length, 0) / (S * S), passos: resolve(casas, S, forca) };
+}
+function geraTabuleiro(nivel, treino) {
+  const f = faixaDoNivel(nivel), forca = treino ? 1 : nivel < 4 ? 2 : 3;
+  let melhor = null, nota = -1e9; const t0 = Date.now();
+  for (let i = 0; i < 40 && (i < 3 || Date.now() - t0 < 350); i++) {
+    const t = tenta(f.tam, f.cores, forca);
+    const n = treino ? t.cobre * 10 : t.cobre * 10 + t.passos * .25 - t.sozinhas * (nivel < 4 ? 1 : 3);
+    if (n > nota) { nota = n; melhor = t; }
+  }
+  return melhor;
+}
+
+/* ===== Desenhos (tudo em SVG) ===== */
+const CORES = [
+  { nome: 'vermelha', c: '#F4606C', e: '#C22F45' }, { nome: 'amarela', c: '#FFD93B', e: '#D99A00' },
+  { nome: 'azul', c: '#5BB4FF', e: '#1F74D1' }, { nome: 'verde', c: '#8BD65C', e: '#3F9420' },
+  { nome: 'roxa', c: '#B48CFF', e: '#7443D6' }, { nome: 'rosa', c: '#FFA9D6', e: '#D94C98' },
+  { nome: 'laranja', c: '#FF9A3D', e: '#CF5E00' }, { nome: 'turquesa', c: '#35CDB8', e: '#0B8272' },
+  { nome: 'creme', c: '#F6EBD0', e: '#A98549' }
+];
+const TINTA = '#0B3440';
+const JEITO = [ // cada cor tem um peixe diferente: largura, altura, cauda, estampa
+  [30, 20, 'M72 50L95 30Q88 50 95 70Z', 'listra'], [25, 27, 'M70 50L92 34Q84 50 92 66Z', 'faixa'],
+  [33, 16, 'M76 50L97 34L89 50L97 66Z', 'risco'], [27, 23, 'M70 50Q90 22 96 40Q88 50 96 60Q90 78 70 50Z', 'bola'],
+  [30, 18, 'M74 50L96 28L90 50L96 72Z', 'escama'], [24, 24, 'M68 50Q86 30 95 32Q86 50 95 68Q86 70 68 50Z', 'bola'],
+  [29, 21, 'M72 50L93 32Q88 50 93 68Z', 'duas'], [34, 17, 'M78 50L97 36Q90 50 97 64Z', 'faixa'],
+  [27, 25, 'M70 50L94 30L86 50L94 70Z', 'escama']
+];
+function estampa(t, cor) {
+  const s = `fill="none" stroke="${cor}" stroke-width="5" stroke-linecap="round"`;
+  return { listra: `<path d="M50 34v32M62 37v26" ${s}/>`, faixa: `<path d="M56 20v60" fill="none" stroke="${cor}" stroke-width="11"/>`,
+    risco: `<path d="M42 50h30" ${s}/>`, bola: `<g fill="${cor}"><circle cx="50" cy="42" r="4.5"/><circle cx="60" cy="53" r="4.5"/><circle cx="48" cy="61" r="3.5"/></g>`,
+    escama: `<path d="M46 42q6 8 0 16M57 40q7 10 0 20" ${s}/>`, duas: `<path d="M44 20v60M60 20v60" fill="none" stroke="#fff" stroke-width="7"/>` }[t];
+}
+let _id = 0;
+function peixe(k) {
+  const [rx, ry, cauda, est] = JEITO[k], { c, e } = CORES[k], id = 'p' + (++_id), cx = 46;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><ellipse cx="${cx}" cy="50" rx="${rx}" ry="${ry}"/></clipPath>
+<g stroke="${TINTA}" stroke-width="4.5" stroke-linejoin="round"><path d="${cauda}" fill="${e}"/><path d="M${cx - 8} ${50 - ry + 3}Q${cx + 6} ${50 - ry - 16} ${cx + 18} ${50 - ry + 7}Z" fill="${e}"/>
+<ellipse cx="${cx}" cy="50" rx="${rx}" ry="${ry}" fill="${c}"/></g><g clip-path="url(#${id})">${estampa(est, e)}</g><ellipse cx="${cx}" cy="50" rx="${rx}" ry="${ry}" fill="none" stroke="${TINTA}" stroke-width="4.5"/>
+<circle cx="${cx - rx * .52}" cy="46" r="6.5" fill="#fff" stroke="${TINTA}" stroke-width="2.5"/><circle cx="${cx - rx * .52 - 1.5}" cy="46" r="3" fill="${TINTA}"/></svg>`;
+}
+/* Bolota, o baiacu. humor: feliz | festa | triste | fala */
+function bolota(humor) {
+  const cheio = humor === 'festa', murcho = humor === 'triste', R = cheio ? 70 : murcho ? 48 : 57, n = 22, esp = cheio ? 17 : 8;
+  let e = '';
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832, w = .085, p = (r, b) => (100 + Math.cos(b) * r).toFixed(1) + ' ' + (104 + Math.sin(b) * r * .94).toFixed(1); e += `M${p(R - 3, a - w)}L${p(R + esp, a)}L${p(R - 3, a + w)}`; }
+  const ey = murcho ? 98 : 92, dx = R * .42;
+  const olho = x => cheio ? `<path d="M${x - 11} ${ey + 2}q11 -15 22 0" fill="none" stroke="${TINTA}" stroke-width="5.5" stroke-linecap="round"/>` :
+    `<circle cx="${x}" cy="${ey}" r="14" fill="#fff" stroke="${TINTA}" stroke-width="3.5"/><g class="pupila"><circle cx="${x}" cy="${ey + (murcho ? 4 : 0)}" r="7.5" fill="${TINTA}"/><circle cx="${x + 2.5}" cy="${ey - 3 + (murcho ? 4 : 0)}" r="2.6" fill="#fff"/></g>` + (murcho ? `<path d="M${x - 14} ${ey - 13 + (x < 100 ? 3 : -5)}L${x + 14} ${ey - 13 + (x < 100 ? -5 : 3)}" stroke="${TINTA}" stroke-width="4" stroke-linecap="round"/>` : '');
+  const boca = cheio ? `<path d="M84 108q16 6 32 0q-2 23 -16 23t-16 -23Z" fill="#8E2236" stroke="${TINTA}" stroke-width="4" stroke-linejoin="round"/><path d="M91 125q9 -8 18 0q-4 5 -9 5t-9 -5Z" fill="#FF8A96"/>` :
+    murcho ? `<path d="M89 125q11 -10 22 0" fill="none" stroke="${TINTA}" stroke-width="4.5" stroke-linecap="round"/>` :
+    humor === 'fala' ? `<ellipse class="boca" cx="100" cy="118" rx="9" ry="8" fill="#8E2236" stroke="${TINTA}" stroke-width="4"/>` : `<path d="M87 113q13 13 26 0" fill="none" stroke="${TINTA}" stroke-width="4.5" stroke-linecap="round"/>`;
+  const id = 'b' + (++_id), ry = R * .94;
+  return `<svg class="bolota ${humor}" viewBox="0 0 200 200" role="img" aria-label="Bolota, o baiacu"><clipPath id="${id}"><ellipse cx="100" cy="104" rx="${R}" ry="${ry}"/></clipPath>
+<g stroke="${TINTA}" stroke-width="4" stroke-linejoin="round"><path d="${e}" fill="#F0862B"/><path class="nada-e" d="M${104 - R} 108q-26 -20 -31 2q-2 20 31 12Z" fill="#FF9F45"/><path class="nada-d" d="M${96 + R} 108q26 -20 31 2q2 20 -31 12Z" fill="#FF9F45"/>
+<path d="M88 ${107 - ry}q-3 -24 12 -27q17 3 12 27Z" fill="#FF9F45"/></g>
+<ellipse cx="100" cy="104" rx="${R}" ry="${ry}" fill="#FFC445"/><g clip-path="url(#${id})"><ellipse cx="100" cy="${104 + R * .85}" rx="${R * 1.02}" ry="${R * .78}" fill="#FFF4DA"/><g fill="#E58A20"><circle cx="${100 - R * .55}" cy="${104 - R * .62}" r="7"/><circle cx="${100 + R * .5}" cy="${104 - R * .66}" r="8"/><circle cx="${100 + R * .1}" cy="${104 - R * .74}" r="5"/><circle cx="${100 + R * .86}" cy="${104 - R * .2}" r="6"/><circle cx="${100 - R * .88}" cy="${104 - R * .14}" r="5"/></g></g>
+<ellipse cx="100" cy="104" rx="${R}" ry="${ry}" fill="none" stroke="${TINTA}" stroke-width="4.5"/><g fill="#FF8F7A" opacity=".75"><ellipse cx="${100 - R * .7}" cy="113" rx="8" ry="5"/><ellipse cx="${100 + R * .7}" cy="113" rx="8" ry="5"/></g>${olho(100 - dx)}${olho(100 + dx)}${boca}</svg>`;
+}
+function fogo(tipo) { // aceso | perfeito | apagado
+  const [a, b, c] = { aceso: ['#FF6B35', '#FFB52E', '#FFF0A8'], perfeito: ['#FFB800', '#FFE36B', '#FFFFFF'], apagado: ['#8FB4BA', '#B4CFD3', '#D3E4E6'] }[tipo];
+  return `<svg class="fogo ${tipo}" viewBox="0 0 100 120" aria-hidden="true"><path class="f1" d="M50 4C56 26 88 42 88 76C88 101 71 116 50 116S12 101 12 76C12 58 22 48 29 36C33 44 36 48 41 50C40 34 43 18 50 4Z" fill="${a}" stroke="${TINTA}" stroke-width="5" stroke-linejoin="round"/><path class="f2" d="M52 46C56 60 73 66 73 85C73 100 63 109 50 109S27 100 27 86C27 75 33 70 37 62C40 67 42 69 46 70C45 61 47 53 52 46Z" fill="${b}"/><path class="f3" d="M50 78C53 85 61 88 61 97C61 104 56 109 50 109S39 104 39 97C39 90 47 86 50 78Z" fill="${c}"/>${tipo === 'perfeito' ? `<path d="M50 80l4.6 9.6 10.4 1.4-7.6 7.3 1.9 10.5L50 103.700l-9.300 5.100 1.900-10.500L35 91l10.400-1.400Z" fill="#fff" stroke="${TINTA}" stroke-width="3" stroke-linejoin="round"/>` : ''}</svg>`;
+}
+const GELO = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8L86 27V72L50 92L14 72V27Z" fill="#9FE3FF" stroke="${TINTA}" stroke-width="6" stroke-linejoin="round"/><path d="M50 50V89M50 50L16 29M50 50L84 29" stroke="#fff" stroke-width="5"/><path d="M27 48v14" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
+const MOEDA = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="#FFC928" stroke="${TINTA}" stroke-width="6"/><circle cx="50" cy="50" r="29" fill="none" stroke="#DE9200" stroke-width="5"/><path d="M34 50q12 -16 26 0q-14 16 -26 0ZM58 50l12 -9v18Z" fill="#DE9200"/></svg>`;
+const VIDA = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 88C18 64 8 48 8 32C8 8 40 4 50 26C60 4 92 8 92 32C92 48 82 64 50 88Z" fill="#F4606C" stroke="${TINTA}" stroke-width="7" stroke-linejoin="round"/><path d="M24 34q1 -12 11 -13" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
+const XIS = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30L70 70M70 30L30 70" stroke="currentColor" stroke-width="13" stroke-linecap="round"/></svg>`;
+const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const VOLTAR = ico('<path d="M15 5l-7 7 7 7"/>');
+const LUZ = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8C28 8 16 24 16 41C16 58 33 62 34 74H66C67 62 84 58 84 41C84 24 72 8 50 8Z" fill="#FFE36B" stroke="${TINTA}" stroke-width="7" stroke-linejoin="round"/><path d="M37 85H63M43 95H57" stroke="${TINTA}" stroke-width="7" stroke-linecap="round"/></svg>`;
+
+/* ===== Estado salvo no aparelho ===== */
+const $ = s => document.querySelector(s), CHAVE = 'fishdoku1';
+const PRECO_GELO = 100, PRECO_DICA = 30, MAX_GELO = 5;
+let G = { nivel: 1, moedas: 0, gelos: 2, seq: 0, perf: 0, ultimo: 0, dias: {}, tutorial: false, explicouFogo: false, som: true, musica: true, jogo: null };
+try { Object.assign(G, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch (e) {}
+const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(G)); } catch (e) {} };
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+
+/* ===== Som ===== */
+let ac;
+function toca(notas, tipo = 'sine', dur = .13) {
+  if (!G.som) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    notas.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * dur * .75; o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.06, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02); });
+  } catch (e) {}
+}
+const vibra = p => { try { G.som && navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const S_ = { peixe: () => toca([520, 780]), marca: () => toca([330], 'triangle', .06), erro: () => { toca([190, 130], 'sawtooth', .18); vibra(140); }, vence: () => toca([523, 659, 784, 1047], 'triangle', .2), fogo: () => toca([262, 392, 523, 784, 1047], 'triangle', .24), perde: () => toca([392, 330, 262, 196], 'triangle', .24) };
+
+/* ===== Musiquinha: composta em notas e tocada pelo próprio jogo, sem arquivo de áudio ===== */
+const COLCHEIA = 60 / 104 / 2; // 104 batidas por minuto
+const ACORDES = { F: [41, 65, 69, 72], Dm: [38, 65, 69, 74], Bb: [46, 65, 70, 74], C: [36, 64, 67, 72], Gm: [43, 62, 67, 70], Am: [45, 64, 69, 72] };
+const HARMONIA = 'F Dm Bb C F Dm Gm C Bb C Am Dm Gm C F F'.split(' ');
+const MELODIA = [ // 16 compassos de 8 colcheias (número = nota MIDI, 0 = silêncio)
+  72,0,69,72,0,74,72,0, 69,0,65,69,0,72,69,0, 70,0,74,0,72,70,0,69, 67,0,0,64,67,0,0,0,
+  72,0,69,72,0,74,77,0, 76,0,74,0,72,69,0,0, 70,0,69,70,0,74,72,70, 72,0,0,0,0,0,67,69,
+  70,0,70,74,0,77,0,74, 76,0,72,0,67,0,72,0, 72,0,69,72,0,76,0,72, 74,0,0,69,74,0,0,0,
+  70,0,74,0,72,70,0,67, 64,0,67,0,70,0,67,0, 69,0,72,0,77,0,74,72, 65,0,0,0,0,0,0,0];
+function nota(c, saida, midi, t, dur, vol, tipo) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(saida); o.start(t); o.stop(t + dur + .02);
+}
+const marimba = (c, s, m, t, v) => { nota(c, s, m, t, .55, v, 'sine'); nota(c, s, m + 24, t, .09, v * .35, 'sine'); };
+function mesaDeSom(c, destino) { // volume geral, um filtro que abafa como água e um eco leve
+  const s = c.createGain(), f = c.createBiquadFilter(), d = c.createDelay(1), r = c.createGain();
+  s.gain.value = .55; f.type = 'lowpass'; f.frequency.value = 3200; d.delayTime.value = COLCHEIA * 3; r.gain.value = .24;
+  s.connect(f); f.connect(destino); f.connect(d); d.connect(r); r.connect(destino); r.connect(d); return s;
+}
+function tocaPasso(c, s, n, t) {
+  const total = MELODIA.length, volta = Math.floor(n / total) % 2, i = n % total, b = i % 8, a = ACORDES[HARMONIA[i >> 3]];
+  if (b % 2) t += COLCHEIA * .14; // balanço
+  if (b === 0 || b === 3 || b === 6) nota(c, s, a[0] + (b === 6 ? 7 : 0), t, .42, .2, 'triangle');
+  if (b === 2 || b === 5) for (const m of a.slice(1)) nota(c, s, m - 12, t, .22, .045, 'triangle');
+  if (!volta) { if (MELODIA[i]) marimba(c, s, MELODIA[i], t, .17); }
+  else { marimba(c, s, a[1 + [0, 1, 2, 1, 0, 2, 1, 2][b]] + 12, t, .075); if (MELODIA[i] && i % 16 > 7) marimba(c, s, MELODIA[i], t, .13); }
+  if (b === 7 && i % 32 === 31) [84, 89, 93].forEach((m, k) => nota(c, s, m, t + k * .07, .14, .06, 'sine')); // bolhinhas
+}
+let mesa = null, relogio = 0, passo = 0, proximo = 0;
+function ligaMusica() {
+  if (!G.musica || relogio || document.hidden) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    mesa = mesaDeSom(ac, ac.destination); proximo = ac.currentTime + .1;
+    relogio = setInterval(() => { if (proximo < ac.currentTime) proximo = ac.currentTime + .05; while (proximo < ac.currentTime + .35) { tocaPasso(ac, mesa, passo++, proximo); proximo += COLCHEIA; } }, 100);
+  } catch (e) {}
+}
+function paraMusica() { clearInterval(relogio); relogio = 0; if (mesa) { const m = mesa; mesa = null; m.gain.setTargetAtTime(0, ac.currentTime, .06); setTimeout(() => m.disconnect(), 600); } }
+// o navegador só deixa tocar depois do primeiro toque; ao sair do jogo, a música para
+for (const ev of ['pointerup', 'keydown']) document.addEventListener(ev, ligaMusica);
+document.addEventListener('visibilitychange', () => document.hidden ? paraMusica() : ligaMusica());
+
+/* ===== Avisos, janelas e telas ===== */
+let tAviso;
+function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 2000); }
+function janela(humor, titulo, corpo, botoes) {
+  $('#modal').innerHTML = `<div class="capa"><div class="cx" role="dialog" aria-modal="true"><div class="cara">${bolota(humor)}</div><h2>${titulo}</h2>${corpo}${botoes.map((b, i) => `<button class="btn ${i ? 'b2' : ''}">${b[0]}</button>`).join('')}</div></div>`;
+  document.querySelectorAll('#modal .btn').forEach((el, i) => el.onclick = () => { $('#modal').innerHTML = ''; botoes[i][1] && botoes[i][1](); });
+}
+function mostra(id) { for (const t of ['inicio', 'jogo', 'seq']) $('#' + t).hidden = t !== id; if (id === 'inicio') pintaInicio(); }
+
+/* ===== Sequência ===== */
+const numDia = d => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const hoje = () => numDia(new Date());
+const tipoFogo = () => G.seq && G.ultimo >= hoje() ? (G.perf >= 4 ? 'perfeito' : 'aceso') : 'apagado';
+function congela(n) { for (let i = 1; i <= n; i++) G.dias[G.ultimo + i] = 'g'; G.ultimo += n; G.perf = 0; salva(); }
+function zeraSeq() { G.seq = 0; G.perf = 0; salva(); pintaInicio(); }
+function confereSeq() { // roda ao abrir o jogo: vê se passou algum dia sem jogar
+  const faltou = hoje() - G.ultimo - 1;
+  if (!G.seq || faltou <= 0 || $('#modal').innerHTML) return;
+  if (G.gelos >= faltou) {
+    G.gelos -= faltou; congela(faltou); pintaInicio();
+    return janela('fala', 'Sequência salva!', `<p>Você ficou ${plural(faltou, 'dia', 'dias')} sem jogar, e eu usei ${plural(faltou, 'congelamento', 'congelamentos')} pra segurar seu fogo de ${plural(G.seq, 'dia', 'dias')}. Sobrou ${G.gelos}.</p>`, [['Valeu, Bolota!']]);
+  }
+  const falta = faltou - G.gelos, custo = falta * PRECO_GELO;
+  if (G.moedas >= custo) return janela('triste', 'Seu fogo vai apagar!', `<p>Você ficou ${plural(faltou, 'dia', 'dias')} sem jogar e só tem ${plural(G.gelos, 'congelamento', 'congelamentos')}. Dá pra comprar ${falta === 1 ? 'o que falta' : 'os ' + falta + ' que faltam'} e salvar sua sequência de ${plural(G.seq, 'dia', 'dias')}. Você tem ${G.moedas} moedas.</p>`,
+    [[`Salvar por ${custo} moedas`, () => { G.moedas -= custo; G.gelos = 0; congela(faltou); S_.vence(); pintaInicio(); }], ['Deixar apagar', zeraSeq]]);
+  const era = G.seq; zeraSeq();
+  janela('triste', 'O fogo apagou', `<p>Sua sequência de ${plural(era, 'dia', 'dias')} acabou, e não tinha congelamento nem moeda suficiente. Complete um nível hoje e a gente acende de novo!</p>`, [['Bora acender']]);
+}
+function acendeHoje() { // devolve true se o fogo acendeu agora
+  const h = hoje(); if (G.seq && G.ultimo >= h) return false;
+  if (G.seq && h - G.ultimo > 1) { const f = h - G.ultimo - 1; if (G.gelos >= f) { G.gelos -= f; congela(f); } else { G.seq = 0; G.perf = 0; } }
+  G.seq++; G.perf++; G.ultimo = h; G.dias[h] = 'f';
+  for (const d in G.dias) if (d < h - 400) delete G.dias[d];
+  return true;
+}
+const GRITOS = ['Olha esse fogo! Tô até inchado de orgulho.', 'Mais um dia aceso! Nem a água apaga você.', 'Você voltou e o fogo também! Até amanhã, hein?', 'Sou um baiacu muito feliz agora!', 'Que pescaria! O recife inteiro tá comemorando.', 'Fogo debaixo d’água? Só você consegue.'];
+function semana() {
+  const h = hoje(), ini = h - 6, dd = new Date().getDay(); // os últimos 7 dias, hoje no fim
+  return `<div class="semana">${[...'DSTQQSS'].map((_, i, a) => { const l = a[(dd + 1 + i) % 7], t = G.dias[ini + i]; return `<b>${l}<div class="${t ? '' : 'v'}">${t === 'f' ? fogo(ini + i > h - G.perf && G.perf >= 4 ? 'perfeito' : 'aceso') : t === 'g' ? GELO : ''}</div></b>`; }).join('')}</div>`;
+}
+function festa(fim) {
+  const ouro = G.perf >= 4, f = $('#festa'); let falas;
+  if (!G.explicouFogo) falas = ['Você acendeu o fogo da sequência! Deixa eu te contar o que ele é.', 'Complete pelo menos um nível por dia e o fogo cresce: um dia, um número a mais.', 'Com 4 dias seguidos ou mais, sem falhar, ele fica dourado: é a sequência perfeita!', `Se você faltar um dia, um congelamento segura o fogo. Você ganhou ${G.gelos} de presente. Quando acabarem, dá pra comprar por ${PRECO_GELO} moedas. Até amanhã!`];
+  else falas = [G.perf === 4 ? 'Quatro dias seguidos sem falhar! Seu fogo ficou dourado: agora você tem a sequência perfeita!' : GRITOS[(G.seq + G.ultimo) % GRITOS.length] + (G.perf < 4 ? ` ${4 - G.perf === 1 ? 'Falta 1 dia' : 'Faltam ' + (4 - G.perf) + ' dias'} pra sequência perfeita.` : '')];
+  let i = 0; f.className = ouro ? 'ouro' : ''; f.hidden = false;
+  f.innerHTML = Array.from({ length: 12 }, (_, j) => { const t = 10 + rnd(30); return `<i class="bolha" style="left:${rnd(96)}%;width:${t}px;height:${t}px;animation-delay:${-j * .37}s"></i>`; }).join('') +
+    `<div class="meio"><div class="dupla"><div class="fg">${fogo(ouro ? 'perfeito' : 'aceso')}</div><div class="bl">${bolota('festa')}</div></div><div class="num">${G.seq}</div><h2>${ouro ? 'Sequência perfeita!' : G.seq === 1 ? 'dia de sequência' : 'dias de sequência'}</h2><p></p></div>${semana()}<button class="btn b2"></button>`;
+  const p = f.querySelector('p'), b = f.querySelector('.btn');
+  const diz = () => { p.textContent = falas[i]; b.textContent = i < falas.length - 1 ? 'Continuar' : 'Vamos nadar!'; };
+  b.onclick = () => { if (++i < falas.length) { toca([440, 520], 'sine', .08); return diz(); } G.explicouFogo = true; salva(); f.hidden = true; f.innerHTML = ''; fim(); };
+  diz(); S_.fogo(); vibra([60, 40, 60, 40, 120]);
+}
+let mesVer = 0;
+function abreSeq() { mesVer = 0; pintaSeq(); mostra('seq'); }
+function pintaSeq() {
+  const d = new Date(), h = hoje(), m = new Date(d.getFullYear(), d.getMonth() + mesVer, 1), ini = numDia(m), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), t = tipoFogo();
+  const cheio = G.gelos >= MAX_GELO, quad = 'class="quad" style="width:44px;height:44px"';
+  const msg = t === 'perfeito' ? 'Sequência perfeita! Seu fogo está dourado.' : G.perf >= 4 ? 'Complete um nível hoje pra manter a sequência perfeita.' : t === 'aceso' ? `${4 - G.perf === 1 ? 'Falta 1 dia seguido' : `Faltam ${4 - G.perf} dias seguidos`} pra sequência perfeita.` : 'Complete um nível hoje pra acender o fogo.';
+  $('#seq').innerHTML = `<div class="topo"><button class="quad" id="sV" aria-label="Voltar">${VOLTAR}</button><span style="flex:1"></span><span class="pill">${MOEDA}${G.moedas}</span></div>
+<div class="cabeca"><div class="fg">${fogo(t)}</div><div class="num">${G.seq}</div><h2>${G.seq === 1 ? 'dia de sequência' : 'dias de sequência'}</h2><div class="passos4">${[1, 2, 3, 4].map(i => `<i class="${G.perf >= i ? 'on' : ''}"></i>`).join('')}</div><p>${msg}</p></div>
+<div class="mes"><div class="topo"><button ${quad} id="mA" aria-label="Mês anterior">${VOLTAR}</button><h3 style="flex:1;margin:0">${m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h3><button ${quad} id="mP" aria-label="Próximo mês" ${mesVer >= 0 ? 'disabled' : ''}><span style="transform:scaleX(-1);opacity:${mesVer >= 0 ? .3 : 1}">${VOLTAR}</span></button></div>
+<div class="dias" style="margin-top:8px">${[...'DSTQQSS'].map(l => `<b>${l}</b>`).join('')}${'<span></span>'.repeat(m.getDay())}${Array.from({ length: n }, (_, i) => `<span class="${G.dias[ini + i] || ''} ${ini + i === h ? 'hj' : ''}">${i + 1}</span>`).join('')}</div></div>
+<div class="mes loja"><div>${GELO}</div><div><b>${plural(G.gelos, 'congelamento', 'congelamentos')}</b><br>Cada um segura o fogo por um dia sem jogar.</div><button class="btn" id="sC" ${cheio ? 'disabled' : ''}>${cheio ? `Máximo de ${MAX_GELO} guardados` : `Comprar 1 por ${PRECO_GELO} moedas`}</button></div>`;
+  $('#sV').onclick = () => mostra('inicio'); $('#mA').onclick = () => { mesVer--; pintaSeq(); }; $('#mP').onclick = () => { mesVer++; pintaSeq(); };
+  $('#sC').onclick = () => { if (G.moedas < PRECO_GELO) return aviso(`Faltam ${PRECO_GELO - G.moedas} moedas. Complete níveis pra ganhar!`); G.moedas -= PRECO_GELO; G.gelos++; salva(); toca([880, 1175]); const y = $('#seq').scrollTop; pintaSeq(); $('#seq').scrollTop = y; };
+}
+
+/* ===== Início ===== */
+function pintaInicio() {
+  const f = faixaDoNivel(G.nivel);
+  $('#pSeq').innerHTML = fogo(tipoFogo()) + G.seq; $('#pSeq').setAttribute('aria-label', 'Sequência: ' + plural(G.seq, 'dia', 'dias'));
+  $('#pMoeda').innerHTML = MOEDA + G.moedas; $('#pMoeda').setAttribute('aria-label', G.moedas + ' moedas, abrir congelamentos');
+  $('#bSom').innerHTML = ico('<path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/>' + (G.som ? '<path d="M17 9q2 3 0 6"/>' : '<path d="M17 9.500l5 5M22 9.500l-5 5"/>')); $('#bSom').setAttribute('aria-label', G.som ? 'Desligar som' : 'Ligar som');
+  $('#bMusica').innerHTML = ico('<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500" fill="currentColor"/><circle cx="16.500" cy="16" r="2.500" fill="currentColor"/>' + (G.musica ? '' : '<path d="M3 3l18 18" stroke="#F4606C"/>')); $('#bMusica').setAttribute('aria-label', G.musica ? 'Desligar música' : 'Ligar música');
+  $('#infoNivel').textContent = `Tabuleiro ${f.tam}x${f.tam} com ${f.cores} peixes`;
+  $('#bJogar').textContent = (G.jogo && G.jogo.achados.length ? 'Continuar nível ' : 'Jogar nível ') + G.nivel;
+}
+
+/* ===== Partida ===== */
+let J = null, modo = 'pesca', travado = false, guia = null;
+function novoJogo(treino) {
+  const t = geraTabuleiro(G.nivel, G.nivel === 1);
+  G.jogo = { nivel: G.nivel, S: t.S, K: t.K, dono: t.dono, sol: t.sol, achados: [], m: new Array(t.S * t.S).fill(0), vidas: 3, treino: !!treino }; salva();
+}
+function joga() {
+  if (!G.jogo || G.jogo.nivel !== G.nivel || G.jogo.vidas < 1 || G.jogo.achados.length === G.jogo.K) novoJogo(!G.tutorial);
+  if (!G.tutorial && G.jogo.achados.length) novoJogo(true);
+  abreJogo(); if (!G.tutorial) comecaTutorial();
+}
+function abreJogo() { J = G.jogo; travado = false; guia = null; setModo('pesca'); mostra('jogo'); $('#fala').hidden = true; $('#ferr').hidden = false; montaTab(); pintaTopo(); }
+function pintaTopo() {
+  $('#tNivel').textContent = 'Nível ' + J.nivel;
+  if ($('#vidas').children.length !== 3) $('#vidas').innerHTML = `<i>${VIDA}</i>`.repeat(3);
+  [...$('#vidas').children].forEach((v, i) => v.className = i < J.vidas ? '' : 'foi'); $('#vidas').setAttribute('aria-label', plural(J.vidas, 'vida', 'vidas'));
+  $('#chips').innerHTML = Array.from({ length: J.K }, (_, k) => `<i class="${J.achados.includes(k) ? 'ok' : ''}">${peixe(k)}</i>`).join('');
+  $('#bDica').innerHTML = LUZ + `<span>${MOEDA}${PRECO_DICA}</span>`; $('#bDica').setAttribute('aria-label', `Dica por ${PRECO_DICA} moedas`);
+}
+function montaTab() {
+  const { S, dono } = J, t = $('#tab'); t.className = ''; t.style.gridTemplate = `repeat(${S},minmax(0,1fr))/repeat(${S},minmax(0,1fr))`;
+  t.innerHTML = dono.map((k, p) => {
+    if (k < 0) return `<div class="casa agua" data-p="${p}"></div>`;
+    const r = (p / S) | 0, c = p % S, n = (a, b) => a >= 0 && b >= 0 && a < S && b < S && dono[a * S + b] === k;
+    const cima = n(r - 1, c), baixo = n(r + 1, c), esq = n(r, c - 1), dir = n(r, c + 1), g = v => v ? '0' : '1.5px', q = (a, b) => a || b ? '0' : '26%';
+    return `<button class="casa" data-p="${p}" style="--c:${CORES[k].c}"><span class="cor" style="inset:${g(cima)} ${g(dir)} ${g(baixo)} ${g(esq)};border-radius:${q(cima, esq)} ${q(cima, dir)} ${q(baixo, dir)} ${q(baixo, esq)};--lr:${dir ? '1.5px' : 0};--lb:${baixo ? '1.5px' : 0}"></span><span class="cont"></span></button>`;
+  }).join('');
+  J.dono.forEach((k, p) => k >= 0 && pintaCasa(p));
+}
+const casa = p => $('#tab').children[p];
+function pintaCasa(p) {
+  const el = casa(p), k = J.dono[p], achou = J.achados.includes(k) && J.sol[k] === p, m = J.m[p], c = el.querySelector('.cont'), chave = achou ? 'p' : m;
+  el.setAttribute('aria-label', `Linha ${((p / J.S) | 0) + 1}, coluna ${p % J.S + 1}, cor ${CORES[k].nome}${achou ? ', peixe' : m ? ', marcada' : ''}`);
+  if (c.dataset.v === String(chave)) return; c.dataset.v = chave;
+  el.classList.toggle('achou', achou);
+  c.innerHTML = achou ? `<span class="peixe">${peixe(k)}</span>` : m ? `<span class="x ${m === 2 ? 'auto' : m === 3 ? 'erro' : ''}">${XIS}</span>` : '';
+}
+function setModo(m) { modo = m; $('#mPesca').setAttribute('aria-pressed', m === 'pesca'); $('#mMarca').setAttribute('aria-pressed', m === 'marca'); }
+function achaPeixe(k) {
+  const { S, dono, sol } = J, p = sol[k], r = (p / S) | 0, c = p % S;
+  J.achados.push(k);
+  dono.forEach((d, q) => { if (d >= 0 && q !== p && !J.m[q] && (d === k || ((q / S) | 0) === r || q % S === c)) J.m[q] = 2; });
+  J.m[p] = 0; dono.forEach((d, q) => d >= 0 && pintaCasa(q)); pintaTopo(); S_.peixe(); vibra(30); salva();
+  if (J.achados.length === J.K) { travado = true; setTimeout(vence, 900); }
+}
+function pesca(p) {
+  const k = J.dono[p];
+  if (travado || k < 0) return;
+  if (guia && p !== guia.alvo) return aviso(guia.alvo == null ? 'Primeiro, toca em Continuar' : 'Toca na casa que está piscando');
+  if (J.achados.includes(k)) return aviso(J.sol[k] === p ? 'Esse peixe você já achou!' : 'O peixe dessa cor já apareceu');
+  if (J.m[p] === 1 ) return aviso('Você marcou ✕ aqui. Tire a marca pra pescar.');
+  if (J.m[p]) return aviso('Aqui não tem peixe');
+  if (J.sol[k] === p) { achaPeixe(k); if (guia) guia.segue(); return; }
+  J.m[p] = 3; J.vidas--; pintaCasa(p); pintaTopo(); S_.erro(); salva();
+  const t = $('#tab'); t.classList.remove('treme'); void t.offsetWidth; t.classList.add('treme');
+  if (J.vidas < 1) { travado = true; setTimeout(perde, 700); } else aviso(J.vidas === 1 ? 'Não era aí! Última vida' : 'Não era aí! Restam 2 vidas');
+}
+function vence() {
+  const f = faixaDoNivel(J.nivel), ganho = 10 + J.vidas * 5 + f.idx * 4, n = J.nivel;
+  G.moedas += ganho; G.nivel++; G.jogo = null; const acendeu = acendeHoje(); salva(); S_.vence();
+  const nf = faixaDoNivel(G.nivel), cresceu = nf.idx > f.idx;
+  janela('festa', `Nível ${n} completo!`, `<div class="ganho">${MOEDA}+${ganho}</div>${cresceu ? `<p>O recife cresceu! Agora o tabuleiro é ${nf.tam}x${nf.tam}${nf.cores > f.cores ? ` e tem ${nf.cores} peixes` : ''}.</p>` : ''}`,
+    acendeu ? [['Continuar', () => festa(() => joga())]] : [['Próximo nível', joga], ['Voltar ao início', () => mostra('inicio')]]);
+}
+function perde() {
+  J.sol.forEach((p, k) => { if (!J.achados.includes(k)) { J.achados.push(k); J.m[p] = 0; pintaCasa(p); } });
+  $('#tab').classList.add('apaga'); J.sol.forEach(p => casa(p).classList.add('foco'));
+  G.jogo = null; salva(); S_.perde();
+  setTimeout(() => janela('triste', 'Acabaram as vidas!', '<p>Os peixes estavam nas casas acesas. Agora eles nadaram pra outro lugar, então o tabuleiro vai mudar.</p>', [['Tentar de novo', joga], ['Voltar ao início', () => mostra('inicio')]]), 1900);
+}
+function pedeDica() {
+  if (travado || guia) return;
+  if (G.moedas < PRECO_DICA) return aviso(`A dica custa ${PRECO_DICA} moedas. Você tem ${G.moedas}.`);
+  janela('fala', 'Quer uma dica?', `<p>Eu te mostro um peixe por ${PRECO_DICA} moedas. Você tem ${G.moedas}.</p>`, [['Mostrar um peixe', () => {
+    G.moedas -= PRECO_DICA; const livres = k => J.dono.filter((d, p) => d === k && !J.m[p]).length;
+    achaPeixe([...Array(J.K).keys()].filter(k => !J.achados.includes(k)).sort((a, b) => livres(a) - livres(b))[0]);
+  }], ['Agora não']]);
+}
+
+/* Toque: segurar e arrastar move a mira; a casa só vale quando solta o dedo. No modo Marcar, arrastar pinta várias. */
+let dedo = null;
+function casaEm(e) { const b = $('#tab').getBoundingClientRect(), l = 9, w = (b.width - 2 * l) / J.S, c = Math.floor((e.clientX - b.left - l) / w), r = Math.floor((e.clientY - b.top - l) / w); return r < 0 || c < 0 || r >= J.S || c >= J.S ? -1 : r * J.S + c; }
+function mira(p) { const S = J.S; [...$('#tab').children].forEach((el, q) => { const on = p >= 0 && J.dono[p] >= 0; el.classList.toggle('mira', on && (((q / S) | 0) === ((p / S) | 0) || q % S === p % S)); el.classList.toggle('alvo', on && q === p); }); }
+function marca(p) { if (p < 0 || J.dono[p] < 0 || J.m[p] > 1 || J.achados.includes(J.dono[p])) return; if (dedo.v == null) dedo.v = J.m[p] ? 0 : 1; if (J.m[p] !== dedo.v) { J.m[p] = dedo.v; pintaCasa(p); S_.marca(); } }
+const tab = $('#tab');
+tab.addEventListener('pointerdown', e => { if (travado || dedo) return; e.preventDefault(); dedo = { id: e.pointerId, p: casaEm(e), v: null }; try { tab.setPointerCapture(e.pointerId); } catch (x) {} if (modo === 'marca' && !guia) marca(dedo.p); else mira(dedo.p); });
+tab.addEventListener('pointermove', e => { if (!dedo || e.pointerId !== dedo.id) return; const p = casaEm(e); if (p === dedo.p) return; dedo.p = p; if (modo === 'marca' && !guia) marca(p); else mira(p); });
+tab.addEventListener('pointerup', e => { if (!dedo || e.pointerId !== dedo.id) return; const p = dedo.p; dedo = null; mira(-1); if (modo === 'marca' && !guia) salva(); else if (p >= 0) pesca(p); });
+tab.addEventListener('pointercancel', () => { dedo = null; if (J) mira(-1); });
+tab.addEventListener('keydown', e => { const c = e.target.closest('.casa'); if (!c || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); if (modo === 'marca' && !guia) { dedo = { v: null }; marca(+c.dataset.p); dedo = null; salva(); } else pesca(+c.dataset.p); });
+
+/* ===== Tutorial com o Bolota ===== */
+function comecaTutorial() {
+  const box = $('#fala'), txt = box.querySelector('p'), bt = box.querySelector('button'); let i = 0;
+  $('#ferr').hidden = true; box.hidden = false;
+  const limpa = () => { tab.classList.remove('apaga'); document.querySelectorAll('.foco,.dica').forEach(x => x.classList.remove('foco', 'dica')); };
+  const foca = f => { tab.classList.add('apaga'); [...tab.children].forEach((el, p) => el.classList.toggle('foco', !!f(p))); };
+  const unica = () => { for (let k = 0; k < J.K; k++) if (!J.achados.includes(k)) { const l = J.dono.map((d, p) => d === k && !J.m[p] ? p : -1).filter(p => p >= 0); if (l.length === 1) return l[0]; } };
+  const pede = f => () => { const p = unica(); guia.alvo = p; casa(p).classList.add('dica'); return f(CORES[J.dono[p]].nome); };
+  const maior = () => { const n = k => J.dono.filter(d => d === k).length; return [...Array(J.K).keys()].sort((a, b) => n(b) - n(a))[0]; };
+  const passos = [
+    () => 'Oi! Eu sou o Bolota, o baiacu. Tem peixe escondido nesse tabuleiro e eu vou te ensinar a achar.',
+    () => { const k = maior(); foca(p => J.dono[p] === k); return `Cada cor esconde um peixe só. Aqui são ${J.K} cores, então são ${J.K} peixes.`; },
+    () => { const k = maior(), S = J.S, p0 = J.dono.findIndex((d, p) => d === k && p !== J.sol[k] && p >= S); foca(p => ((p / S) | 0) === ((p0 / S) | 0) || p % S === p0 % S); return 'Dois peixes nunca ficam na mesma linha nem na mesma coluna. As casas de água escura estão sempre vazias.'; },
+    pede(n => `Olha a cor ${n}: ela só tem uma casa. O peixe só pode estar ali. Toca nela!`),
+    () => 'Isso! As casas onde não cabe mais peixe ganharam um ✕ sozinhas: a linha, a coluna e o resto da cor.',
+    pede(n => `Agora a cor ${n} só tem uma casa livre. Toca nela!`),
+    () => 'Você tem 3 vidas. Se pescar onde não tem peixe, perde uma. Se perder as 3, os peixes mudam de lugar.',
+    () => 'Use o botão Marcar pra pôr ✕ onde você acha que não tem peixe. Marcar não gasta vida. Agora é com você!'
+  ];
+  const anda = () => { limpa(); if (i >= passos.length) { guia = null; box.hidden = true; $('#ferr').hidden = false; G.tutorial = true; salva(); return; } guia.alvo = null; txt.textContent = passos[i++](); bt.hidden = guia.alvo != null; bt.textContent = i === passos.length ? 'Bora!' : 'Continuar'; box.querySelector('.quem').innerHTML = bolota('fala'); };
+  guia = { alvo: null, segue: anda }; bt.onclick = () => { toca([440, 520], 'sine', .08); anda(); }; anda();
+}
+function ajuda() {
+  janela('fala', 'Como jogar', `<p style="text-align:left">Cada cor esconde <b>um peixe só</b>.<br><br>Dois peixes nunca ficam na mesma linha nem na mesma coluna.<br><br>Água escura está sempre vazia.<br><br>Segure e arraste o dedo pra mirar. A casa só vale quando você solta.<br><br>São 3 vidas por tabuleiro. Dá sempre pra resolver só pensando, sem chutar.</p>`, [['Entendi']]);
+}
+
+/* ===== Ligações ===== */
+$('#masc').innerHTML = bolota('feliz'); $('#bVoltar').innerHTML = VOLTAR;
+$('#mPesca').innerHTML = peixe(6) + 'Pescar'; $('#mMarca').innerHTML = XIS + 'Marcar';
+$('#mPesca').onclick = () => setModo('pesca'); $('#mMarca').onclick = () => setModo('marca');
+$('#bJogar').onclick = joga; $('#bVoltar').onclick = () => { if (!travado) mostra('inicio'); };
+$('#pSeq').onclick = $('#pMoeda').onclick = abreSeq; $('#bAjuda').onclick = ajuda; $('#bDica').onclick = pedeDica;
+$('#bMusica').onclick = () => { G.musica = !G.musica; salva(); G.musica ? ligaMusica() : paraMusica(); pintaInicio(); };
+$('#bSom').onclick = () => { G.som = !G.som; salva(); pintaInicio(); S_.peixe(); };
+[[0, 22], [4, 40], [2, 60]].forEach(([k, y], i) => { const d = document.createElement('div'); d.className = 'nadando'; d.style.cssText = `top:${y}%;animation-delay:${-i * 9 - 3}s;animation-duration:${22 + i * 7}s`; d.innerHTML = peixe(k); $('#mar').append(d); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !travado) { confereSeq(); if (!$('#inicio').hidden) pintaInicio(); } });
+pintaInicio(); confereSeq();
+try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+
+</script>
+</body>
+</html>
